@@ -2,7 +2,7 @@
 
 > 本文是 prompt-lab-cy 的 first principles 依据。SKILL.md 已内置核心结论；本文是给好奇心强的用户准备的"为什么这样做"完整证据。
 >
-> 多源调研于 2026-05-25 完成，来源覆盖 Andrej Karpathy / Ethan Mollick / Logan Kilpatrick / Riley Goodside（X）+ Anthropic 官方 metaprompt cookbook + prompt-master / prompt-architect（GitHub 标杆 skill）+ Linux Foundation AGENTS.md 标准 + TACL 论文。
+> 多源调研于 2026-05-25 完成，来源覆盖 Andrej Karpathy / Ethan Mollick / Logan Kilpatrick / Riley Goodside（X）+ Anthropic 官方 metaprompt cookbook + prompt-master / prompt-architect（GitHub 标杆 skill）+ Linux Foundation AGENTS.md 标准 + TACL 论文。2026-06-12 扩充第九节（执行型任务与执行契约）。
 
 ---
 
@@ -174,16 +174,30 @@ Anthropic 官方原话：
 
 ---
 
-## 九、One-shot Prompt vs Agent Prompt（2026 新维度）
+## 九、任务形态三分：One-shot / 批量 / 执行型（2026 新维度）
 
-2026 一个 prompt 的运行模式分两类：
+2026 一个 prompt 的运行模式分三类：
 
-| 模式 | 跑多久 | 必须含 |
+| 模式 | 特征 | 必须含 |
 |---|---|---|
-| **One-shot** | 一次 | task / input / output / 基本 directive |
-| **Agent** | 分钟 / 小时 / 天 | + memory / state / **stopping rules** / 异常处理 |
+| **One-shot 生成** | 产一段内容即结束 | task / input / output / 基本 directive |
+| **批量处理** | 多条输入一次跑完 | + **stopping rules** / 异常处理（SKILL.md 范例 4） |
+| **执行型 agent** | 自主改文件 / 跑命令 / 多轮迭代 | + **执行契约**：验证证据 / 写入边界 / 迭代策略 / 完成+暂停条件（SKILL.md 范例 5） |
 
-**关键差异**：agent prompt 必须有显式 stopping rules，否则会持续无限循环。SKILL.md 范例 4 演示了 agent 任务的 spec 设计。
+**为什么执行型必须带执行契约**：会动手的 agent 拿到的不是"一段要生成的内容"，而是"一段无人盯着的自主工作时间"。spec 里少任何一件护栏，agent 就只能自己即兴定义——
+
+- 少**验证**：它自己宣布"做完了"，没有证据
+- 少**边界**：它可能顺手重构无关文件、动到不该动的配置
+- 少**迭代上限**：失败后无新证据地反复重试，烧时间烧 token
+- 少**完成+暂停**：不知道何时该停，也不知道何时该把高风险决定交还给人
+
+契约四件套与三段式的关系：结果定义本来就在 `# 任务` 段，红线本来就在 constraints 维度，所以契约只补真正缺的四件——**验证**（怎么证明做完）/ **边界**（只许动哪）/ **迭代**（失败怎么办、几轮封顶）/ **完成+暂停**（何时停、何时问人）。
+
+配套三条设计纪律（融进流程，不另起格式）：
+
+1. **小事自己定、大事停下问**：答案会改变成本 / 风险 / 方向 / 归属的才问用户（阶段 2 问询试金石）；凭证 / 付费 / 生产数据 / 不可逆操作直接写进暂停条件
+2. **模糊形容词拆成验收证据**："高级 / 专业 / 有质感"对 agent 是噪音，拆成截图对照 / 检查命令 / 走通流程才可执行
+3. **先摸底再动手**：陌生 / 专业领域让 agent 先读项目文档与现有约定，确认现状再改，不许凭想象定规则
 
 ---
 
